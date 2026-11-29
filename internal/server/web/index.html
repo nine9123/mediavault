@@ -151,6 +151,7 @@
     border: 1px solid var(--ink-line);
     overflow: hidden;
     cursor: pointer;
+    display: block; color: inherit; text-decoration: none;
   }
   .cell:hover { border-color: var(--ink-line-2); }
   .cell:hover .name { opacity: 1; }
@@ -333,7 +334,7 @@
   .audio audio{width:min(90vw,560px)}
   .noprev.note{font-size:2rem;color:var(--bone-faint)}
   .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 4px}
-  .recs .rec{position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--ink-raised);border:1px solid var(--ink-line);cursor:pointer}
+  .recs .rec{position:relative;aspect-ratio:1/1;overflow:hidden;background:var(--ink-raised);border:1px solid var(--ink-line);cursor:pointer;display:block;color:inherit;text-decoration:none}
   .recs .rec img{width:100%;height:100%;object-fit:cover;display:block}
   .recs .rec:hover{border-color:var(--brass)}
   .recs .rec.norec{display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--bone-faint);padding:4px;text-align:center;word-break:break-all}
@@ -637,11 +638,25 @@
     return img;
   }
 
+  // Tiles are real links to the item's deep link (#v=<relpath>), so the
+  // browser's own new-tab gestures work: Ctrl/Cmd-click, middle-click, and
+  // "Open link in new tab" from the context menu. A plain left click is
+  // intercepted and opens the in-page viewer as before.
+  function itemHref(rel) { return baseURL() + "#v=" + encodeURIComponent(rel); }
+  function linkToItem(a, rel, open) {
+    a.href = itemHref(rel);
+    a.addEventListener("click", function (e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      open();
+    });
+  }
+
   function makeCell(item) {
-    var cell = document.createElement("div");
+    var cell = document.createElement("a");
     cell.className = "cell";
     // resolve index at click time so prepends/appends never desync handlers
-    cell.addEventListener("click", function () {
+    linkToItem(cell, item.relpath, function () {
       var i = S.items.indexOf(item);
       if (i >= 0) openViewer(i);
     });
@@ -2299,7 +2314,7 @@
           return;
         }
         list.forEach(function (r, idx) {
-          var cell = document.createElement("div"); cell.className = "rec"; cell.title = baseName(r.relpath);
+          var cell = document.createElement("a"); cell.className = "rec"; cell.title = baseName(r.relpath);
           if (r.thumb_ready) {
             var im = document.createElement("img");
             im.loading = "lazy"; im.src = r.thumb_url; im.alt = baseName(r.relpath);
@@ -2308,7 +2323,7 @@
             cell.className = "rec norec";
             cell.textContent = r.type === "audio" ? "\u266a" : baseName(r.relpath);
           }
-          cell.addEventListener("click", function () { openQueue(list, idx, null); });
+          linkToItem(cell, r.relpath, function () { openQueue(list, idx, null); });
           box.appendChild(cell);
         });
       }).catch(function () { box.className = "muted"; box.textContent = "(couldn't load)"; });
